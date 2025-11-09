@@ -21,8 +21,8 @@ import { ToolErrorType } from './tool-error.js';
 import { GEMINI_DIR } from '../utils/paths.js';
 
 // Mock dependencies
-vi.mock(import('node:fs/promises'), async (importOriginal) => {
-  const actual = await importOriginal();
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:fs/promises')>();
   return {
     ...actual,
     mkdir: vi.fn(),
@@ -34,7 +34,14 @@ vi.mock('fs', () => ({
   mkdirSync: vi.fn(),
 }));
 
-vi.mock('os');
+vi.mock('os', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('os')>();
+  return {
+    ...actual,
+    default: actual,
+    homedir: vi.fn(() => path.join('/mock', 'home')),
+  };
+});
 
 const MEMORY_SECTION_HEADER = '## Gemini Added Memories';
 
@@ -62,7 +69,6 @@ describe('MemoryTool', () => {
   };
 
   beforeEach(() => {
-    vi.mocked(os.homedir).mockReturnValue(path.join('/mock', 'home'));
     mockFsAdapter.readFile.mockReset();
     mockFsAdapter.writeFile.mockReset().mockResolvedValue(undefined);
     mockFsAdapter.mkdir
@@ -318,7 +324,12 @@ describe('MemoryTool', () => {
       expect(result).not.toBe(false);
 
       if (result && result.type === 'edit') {
-        const expectedPath = path.join('~', GEMINI_DIR, 'GEMINI.md');
+        const expectedPath = path.join(
+          '/mock',
+          'home',
+          GEMINI_DIR,
+          'GEMINI.md',
+        );
         expect(result.title).toBe(`Confirm Memory Save: ${expectedPath}`);
         expect(result.fileName).toContain(
           path.join('mock', 'home', GEMINI_DIR),
@@ -418,7 +429,12 @@ describe('MemoryTool', () => {
       expect(result).not.toBe(false);
 
       if (result && result.type === 'edit') {
-        const expectedPath = path.join('~', GEMINI_DIR, 'GEMINI.md');
+        const expectedPath = path.join(
+          '/mock',
+          'home',
+          GEMINI_DIR,
+          'GEMINI.md',
+        );
         expect(result.title).toBe(`Confirm Memory Save: ${expectedPath}`);
         expect(result.fileDiff).toContain('Index: GEMINI.md');
         expect(result.fileDiff).toContain('+- New fact');
