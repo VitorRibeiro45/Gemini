@@ -22,6 +22,7 @@ import {
 import { type LoadedSettings } from './config/settings.js';
 import { appEvents, AppEvent } from './utils/events.js';
 import { type Config, type ResumedSessionData } from '@google/gemini-cli-core';
+import { type ExtensionManager } from './config/extension-manager.js';
 import { act } from 'react';
 import { type InitializationResult } from './core/initializer.js';
 
@@ -83,6 +84,15 @@ vi.mock('./config/config.js', () => ({
     getSandbox: vi.fn(() => false),
     getQuestion: vi.fn(() => ''),
     isInteractive: () => false,
+    isTrustedFolder: vi.fn(() => true),
+    getEnableExtensionReloading: vi.fn(() => false),
+    getExtensionLoader: vi.fn(
+      () =>
+        ({
+          setRequestConsent: vi.fn(),
+          setRequestSetting: vi.fn(),
+        }) as unknown as ExtensionManager,
+    ),
   } as unknown as Config),
   parseArguments: vi.fn().mockResolvedValue({}),
   isDebugMode: vi.fn(() => false),
@@ -366,6 +376,15 @@ describe('gemini.tsx main function kitty protocol', () => {
       getOutputFormat: () => 'text',
       getExtensions: () => [],
       getUsageStatisticsEnabled: () => false,
+      isTrustedFolder: vi.fn(() => true),
+      getExtensionLoader: vi.fn(
+        () =>
+          ({
+            setRequestConsent: vi.fn(),
+            setRequestSetting: vi.fn(),
+          }) as unknown as ExtensionManager,
+      ),
+      getEnableExtensionReloading: vi.fn(() => false),
     } as unknown as Config);
     vi.mocked(loadSettings).mockReturnValue({
       errors: [],
@@ -451,7 +470,16 @@ describe('startInteractiveUI', () => {
   const mockConfig = {
     getProjectRoot: () => '/root',
     getScreenReader: () => false,
-  } as Config;
+    isTrustedFolder: vi.fn(() => true),
+    getEnableExtensionReloading: vi.fn(() => false),
+    getExtensionLoader: vi.fn(
+      () =>
+        ({
+          setRequestConsent: vi.fn(),
+          setRequestSetting: vi.fn(),
+        }) as unknown as ExtensionManager,
+    ),
+  } as unknown as Config;
   const mockSettings = {
     merged: {
       ui: {
@@ -474,8 +502,9 @@ describe('startInteractiveUI', () => {
 
   vi.mock('./ui/utils/kittyProtocolDetector.js', () => ({
     detectAndEnableKittyProtocol: vi.fn(() => Promise.resolve(true)),
+    isKittyProtocolSupported: vi.fn(() => false),
+    isKittyProtocolEnabled: vi.fn(() => false),
   }));
-
   vi.mock('./ui/utils/updateCheck.js', () => ({
     checkForUpdates: vi.fn(() => Promise.resolve(null)),
   }));
